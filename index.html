@@ -1,0 +1,1491 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Multi-Table Synthetic Data Generator</title>
+<!-- Tailwind CSS CDN for styling -->
+<script src="https://cdn.tailwindcss.com"></script>
+<!-- Google Fonts - Roboto Mono for Nothing UI-like aesthetic, with Inter as a fallback -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Roboto+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<style>
+        /* Apply Roboto Mono font family, with Inter and generic sans-serif as fallbacks */
+        body {
+            font-family: 'Roboto Mono', 'Inter', sans-serif;
+        }
+        /* Custom scrollbar for better aesthetics */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+        /* Styling for containers that might overflow and need scrolling */
+        .table-container {
+            max-height: 400px; /* Limit height to enable scrolling */
+            overflow-y: auto; /* Enable vertical scrolling */
+        }
+        /* Styling for foreign key options, initially hidden */
+        .foreign-key-options {
+            display: none; /* Hidden by default */
+            grid-template-columns: 1fr 1fr; /* Two columns for refTable and refColumn */
+            gap: 0.5rem; /* Small gap between columns */
+            margin-top: 0.5rem; /* Space above these options */
+        }
+        /* Specific styles for pre-formatted code blocks */
+        pre {
+            white-space: pre-wrap; /* Ensures long lines wrap */
+            word-wrap: break-word; /* Breaks long words to prevent horizontal overflow */
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col items-center justify-center p-4">
+<!-- Main container for the application, styled with Tailwind for responsiveness and aesthetics -->
+<div class="container mx-auto bg-white p-6 sm:p-8 rounded-xl shadow-2xl w-full max-w-5xl">
+<header class="mb-6 sm:mb-8 text-center">
+<h1 class="text-3xl sm:text-4xl font-bold text-gray-800">Multi-Table Synthetic Data Generator</h1>
+<p class="text-gray-600 mt-2">Define your database schema and generate realistic, related test data using AI.</p>
+</header>
+<!-- Section for Schema Definition -->
+
+<!-- Schema Template Selection -->
+<div class="mb-6">
+<label class="block text-sm font-medium text-gray-700 mb-1" for="schemaTemplateSelect">Choose a Schema Template:</label>
+<select class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" id="schemaTemplateSelect">
+<option value="default">Users &amp; Posts (Default)</option>
+<option value="ecommerce">E-commerce Platform</option>
+<option value="university">University Enrollment</option>
+</select>
+</div>
+<section class="mb-6" id="schema-definition">
+<h2 class="text-xl font-semibold text-gray-700 mb-4">1. Define Schema</h2>
+<div class="space-y-6" id="tables-container">
+<!-- Table definition templates will be inserted here dynamically by JavaScript -->
+</div>
+<!-- Button to add a new table -->
+<button class="mt-4 inline-flex items-center px-4 py-2 border border-dashed border-gray-400 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" id="addTableBtn" type="button">
+<svg class="h-5 w-5 mr-2" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M12 6v6m0 0v6m0-6h6m-6 0H6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+                Add Table
+            </button>
+</section>
+<!-- Section for Generation Options -->
+<section class="mb-6" id="generation-options">
+<h2 class="text-xl font-semibold text-gray-700 mb-3">2. Generation Options</h2>
+<!-- Input for number of rows -->
+<div>
+<label class="block text-sm font-medium text-gray-700 mb-1" for="numRows">Number of Rows per Table (approximate):</label>
+<input class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" id="numRows" max="1000" min="1" name="numRows" type="number" value="5"/>
+</div>
+<!-- New: API Provider selection -->
+<div class="mt-4">
+<label class="block text-sm font-medium text-gray-700 mb-1" for="apiProviderSelect">Select API Provider:</label>
+<select class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" id="apiProviderSelect" name="apiProviderSelect">
+<option value="openrouter">OpenRouter.ai</option>
+<option value="google-ai-studio">Google AI Studio</option>
+</select>
+</div>
+<!-- Single-select dropdown for model selection -->
+<div class="mt-4">
+<label class="block text-sm font-medium text-gray-700 mb-1" for="modelSelect">Select Model:</label>
+<select class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" id="modelSelect" name="modelSelect" size="1">
+<!-- Options populated dynamically by JavaScript -->
+</select>
+</div>
+<!-- Input for API Key (label and placeholder will be dynamic) -->
+<div class="mt-4">
+<label class="block text-sm font-medium text-gray-700 mb-1" for="apiKey" id="apiKeyLabel">OpenRouter API Key:</label>
+<input class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" id="apiKey" name="apiKey" placeholder="sk-or-v1-..." type="password"/>
+<p class="text-xs text-gray-500 mt-1" id="apiKeyHint">Get your free key from <a class="text-indigo-600 hover:underline" href="https://openrouter.ai/keys" target="_blank">OpenRouter.ai</a>.</p>
+</div>
+</section>
+<!-- Generate Data Button -->
+<section class="mb-6 text-center">
+<button class="w-full sm:w-auto inline-flex justify-center items-center px-8 py-3 border border-transparent text-base font-medium rounded-lg shadow-sm text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-colors duration-150" id="generateDataBtn">
+<!-- Icon for 'Generate' state -->
+<svg class="h-5 w-5 mr-2" fill="none" id="generateIcon" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<!-- Icon for 'Loading' state, initially hidden -->
+<svg class="animate-spin h-5 w-5 mr-2 hidden" fill="none" id="loadingIcon" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+<path class="opacity-75" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" fill="currentColor"></path>
+</svg>
+<span id="generateButtonText">Generate Data</span>
+</button>
+</section>
+<!-- Status message display area, initially hidden -->
+<div class="mb-4 p-3 rounded-md text-sm hidden" id="statusMessage"></div>
+<!-- Section for displaying generated results, initially hidden -->
+<section class="hidden" id="results-section">
+<h2 class="text-xl font-semibold text-gray-700 mb-3">Generated Data</h2>
+<div class="space-y-8" id="results-container">
+<!-- Generated tables will be appended here dynamically for each model -->
+</div>
+<!-- New: Download CSV Button -->
+<button class="mt-6 w-full sm:w-auto inline-flex justify-center items-center px-8 py-3 border border-transparent text-base font-medium rounded-lg shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-150 hidden" id="downloadCsvBtn">
+<svg class="h-5 w-5 mr-2" fill="currentColor" viewbox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+<path clip-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L10 11.586l2.293-2.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" fill-rule="evenodd"></path>
+<path clip-rule="evenodd" d="M10 2a1 1 0 011 1v7a1 1 0 11-2 0V3a1 1 0 011-1z" fill-rule="evenodd"></path>
+</svg>
+                Download as CSV
+            </button>
+<p class="text-gray-500 text-center py-4 hidden" id="noResultsMessage">No data generated or an error occurred.</p>
+</section>
+<!-- New Section for SQL Query Generation -->
+<section class="mt-8" id="sql-query-generation">
+<h2 class="text-xl font-semibold text-gray-700 mb-4">3. Generate SQL Queries</h2>
+<div class="mb-4">
+<label class="block text-sm font-medium text-gray-700 mb-1" for="sqlQueryTypeSelect">SQL Query Type:</label>
+<select class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" id="sqlQueryTypeSelect" name="sqlQueryTypeSelect">
+<!-- Options populated dynamically by JavaScript -->
+</select>
+</div>
+<div class="mb-4">
+<label class="block text-sm font-medium text-gray-700 mb-1" for="sqlQueryInstructionInput">SQL Query Instruction:</label>
+<textarea class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" id="sqlQueryInstructionInput" placeholder="Select a query type above for an example instruction." rows="4"></textarea>
+<p class="text-xs text-gray-500 mt-1" id="sqlInstructionHint">Provide a natural language description for the selected query type.</p>
+</div>
+<div class="text-center">
+<button class="w-full sm:w-auto inline-flex justify-center items-center px-8 py-3 border border-transparent text-base font-medium rounded-lg shadow-sm text-white bg-purple-600 hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 transition-colors duration-150" id="generateSqlQueryBtn">
+<svg class="h-5 w-5 mr-2" fill="none" id="generateSqlIcon" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<svg class="animate-spin h-5 w-5 mr-2 hidden" fill="none" id="loadingSqlIcon" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+<path class="opacity-75" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" fill="currentColor"></path>
+</svg>
+<span id="generateSqlButtonText">Generate SQL Query</span>
+</button>
+</div>
+<!-- Status for SQL generation -->
+<div class="mb-4 p-3 rounded-md text-sm hidden mt-4" id="sqlStatusMessage"></div>
+<!-- Display area for generated SQL -->
+<div class="mt-6 hidden" id="sqlResultDisplayContainer">
+<h3 class="text-lg font-semibold text-gray-700 mb-2">Generated SQL:</h3>
+<div class="bg-gray-800 p-4 rounded-md text-white text-sm overflow-x-auto">
+<pre><code class="language-sql" id="sqlResultDisplay"></code></pre>
+</div>
+</div>
+</section>
+ <div class="max-w-4xl mx-auto bg-white p-6 rounded shadow">
+  <h1 class="text-2xl font-bold mb-4">SQL → Multi-table Synthetic Data Generator</h1>
+
+  <label class="block font-medium mb-2">SQL Query:</label>
+  <textarea
+    id="customSqlInput"
+    class="w-full p-2 border rounded mb-4"
+    rows="4"
+    placeholder="e.g., SELECT Users.name, Orders.product FROM Users JOIN Orders ON Users.id = Orders.user_id;"
+  ></textarea>
+
+  <label class="block font-medium mb-2">Number of Rows Per Table:</label>
+  <input
+    id="customRowCountInput"
+    class="w-full p-2 border rounded mb-4"
+    type="number"
+    min="1"
+    value="5"
+  />
+
+  <label class="block font-medium mb-2">OpenRouter API Key:</label>
+  <input
+    id="customApiKeyInput"
+    class="w-full p-2 border rounded mb-4"
+    placeholder="sk-or-v1-..."
+    type="password"
+  />
+
+  <button
+    onclick="startCustomDataGeneration()"
+    class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+  >
+    Generate Data
+  </button>
+
+  <div id="customOutputWrapper" class="mt-8 space-y-8"></div>
+</div>
+
+</div>
+</div>
+
+
+<script>
+        // --- DOM Elements ---
+        const tablesContainer = document.getElementById('tables-container');
+        const addTableBtn = document.getElementById('addTableBtn');
+        const numRowsInput = document.getElementById('numRows');
+        const apiProviderSelect = document.getElementById('apiProviderSelect');
+        const modelSelect = document.getElementById('modelSelect'); 
+        const apiKeyInput = document.getElementById('apiKey');
+        const apiKeyLabel = document.getElementById('apiKeyLabel');
+        const apiKeyHint = document.getElementById('apiKeyHint');
+        const generateDataBtn = document.getElementById('generateDataBtn');
+        const resultsSection = document.getElementById('results-section');
+        const resultsContainer = document.getElementById('results-container');
+        const downloadCsvBtn = document.getElementById('downloadCsvBtn');
+        const statusMessage = document.getElementById('statusMessage');
+        const generateIcon = document.getElementById('generateIcon');
+        const loadingIcon = document.getElementById('loadingIcon');
+        const generateButtonText = document.getElementById('generateButtonText');
+        const noResultsMessage = document.getElementById('noResultsMessage');
+
+        // New SQL Generation DOM Elements
+        const sqlQueryTypeSelect = document.getElementById('sqlQueryTypeSelect'); // New: SQL Query Type dropdown
+        const sqlQueryInstructionInput = document.getElementById('sqlQueryInstructionInput');
+        const sqlInstructionHint = document.getElementById('sqlInstructionHint'); // New: SQL instruction hint
+        const generateSqlQueryBtn = document.getElementById('generateSqlQueryBtn');
+        const sqlResultDisplay = document.getElementById('sqlResultDisplay');
+        const sqlResultDisplayContainer = document.getElementById('sqlResultDisplayContainer');
+        const sqlStatusMessage = document.getElementById('sqlStatusMessage');
+        const generateSqlIcon = document.getElementById('generateSqlIcon');
+        const loadingSqlIcon = document.getElementById('loadingSqlIcon');
+        const generateSqlButtonText = document.getElementById('generateSqlButtonText');
+
+        // Store the last generated data for CSV download and SQL context
+        let lastGeneratedData = null;
+
+        // --- Initial Data / Configuration ---
+        // Removed 'FOREIGN_KEY' from here as it's now a checkbox
+        const dataTypes = ['TEXT', 'INTEGER', 'BOOLEAN', 'DATE', 'VARCHAR(255)', 'FLOAT', 'EMAIL', 'FULL_NAME', 'CITY', 'COUNTRY', 'UUID'];
+        let tableCount = 0;
+
+        // Define models for each provider
+        const modelsByProvider = {
+            'openrouter': [
+                { id: "mistralai/mistral-7b-instruct", name: "Mistral 7B Instruct (General Purpose)" },
+                { id: "deepseek/deepseek-chat-v3-0324", name: "DeepSeek Chat V3 (Strong Instruction Following/Code)" },
+                { id: "mistralai/devstral-small", name: "Mistral Devstral Small (Software Engineering/Code)" },
+                { id: "qwen/qwq-32b", name: "Qwen QwQ 32B (Reasoning Focused)" }
+            ],
+            'google-ai-studio': [
+                { id: "gemini-1.5-flash", name: "Google Gemini 1.5 Flash (Fast)" }
+            ]
+        };
+
+        // Predefined SQL query types with example instructions
+        const sqlQueryTypes = [
+            { value: "custom", text: "Custom Query (Free Form)", placeholder: "e.g., Generate a SELECT query to find all users with more than 3 posts, joining users and posts tables." },
+            { value: "select_simple", text: "SELECT (Simple)", placeholder: "e.g., Select all columns from the 'users' table where the 'age' is greater than 30." },
+            { value: "select_join", text: "SELECT with JOIN", placeholder: "e.g., Select user names and their post content, joining 'users' and 'posts' tables." },
+            { value: "select_aggregation", text: "SELECT with Aggregation (GROUP BY)", placeholder: "e.g., Count the number of posts per user, showing user names and post counts." },
+            { value: "insert", text: "INSERT Statement", placeholder: "e.g., Generate an INSERT statement to add a new user with name 'Jane Doe' and email 'jane.doe@example.com'." },
+            { value: "update", text: "UPDATE Statement", placeholder: "e.g., Generate an UPDATE statement to change the email of user 'John Doe' to 'john.d@newemail.com'." },
+            { value: "delete", text: "DELETE Statement", placeholder: "e.g., Generate a DELETE statement to remove posts older than '2023-01-01'." },
+            { value: "edge_case", text: "Edge Case Query", placeholder: "e.g., Generate a query that might cause division by zero if a 'quantity' column exists and can be zero, or a query testing NULL handling." }
+        ];
+
+        // --- Core Functions ---
+
+        /**
+         * Adds a new table definition block to the schema.
+         * @param {string} [name=''] - Optional initial name for the table.
+         * @returns {string} The ID of the newly added table.
+         */
+        function addTable(name = '') {
+            tableCount++;
+            const tableId = `table-${tableCount}`;
+            const div = document.createElement('div');
+            div.classList.add('p-4', 'border', 'border-gray-300', 'rounded-lg', 'bg-white');
+            div.id = tableId;
+            div.innerHTML = `
+                <div class="flex justify-between items-center mb-4">
+                    <input type="text" value="${name || `table_${tableCount}`}" placeholder="Table Name"
+                           class="tableNameInput text-lg font-semibold text-gray-800 border-b-2 border-transparent focus:border-indigo-500 focus:outline-none w-full">
+                    <button type="button" onclick="removeTable('${tableId}')" class="text-red-500 hover:text-red-700 font-semibold ml-4">Remove Table</button>
+                </div>
+                <div class="columns-container space-y-3"></div>
+                <button type="button" onclick="addColumn('${tableId}')" class="addColumnBtn mt-3 inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">Add Column</button>`;
+            tablesContainer.appendChild(div);
+            return tableId;
+        }
+
+        window.removeTable = function(tableId) {
+            document.getElementById(tableId)?.remove();
+            updateAllForeignKeyOptions(); // Update FK dropdowns after table removal
+        }
+
+        window.addColumn = function(tableId) {
+            const tableElement = document.getElementById(tableId);
+            const columnsContainer = tableElement.querySelector('.columns-container');
+            const columnCount = columnsContainer.children.length + 1;
+            const columnId = `${tableId}-column-${columnCount}`;
+            const div = document.createElement('div');
+            div.classList.add('p-3', 'border', 'border-gray-200', 'rounded-md', 'space-y-2', 'bg-gray-50');
+            div.id = columnId;
+            div.innerHTML = `
+                <div class="flex justify-between items-center">
+                    <label class="text-sm font-medium text-gray-600">Column ${columnCount}</label>
+                    <button type="button" onclick="removeColumn('${columnId}')" class="text-red-500 hover:text-red-700 text-xs font-semibold">Remove</button>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-500">Name:</label>
+                    <input type="text" name="colName" placeholder="e.g., user_id" class="mt-1 block w-full px-2 py-1.5 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-500">Type:</label>
+                    <select name="colType" class="mt-1 block w-full px-2 py-1.5 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                        ${dataTypes.map(type => `<option value="${type}">${type}</option>`).join('')}
+                    </select>
+                </div>
+                <div class="flex items-center mt-2">
+                    <input type="checkbox" name="isPrimaryKey" id="${columnId}-isPk" class="h-4 w-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500">
+                    <label for="${columnId}-isPk" class="ml-2 block text-sm text-gray-900">Primary Key</label>
+                </div>
+                <div class="flex items-center mt-2">
+                    <input type="checkbox" name="isForeignKey" id="${columnId}-isFk" onchange="window.toggleForeignKeyUI(this)" class="h-4 w-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500">
+                    <label for="${columnId}-isFk" class="ml-2 block text-sm text-gray-900">Foreign Key</label>
+                </div>
+                <div class="foreign-key-options">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500">Ref. Table:</label>
+                        <select name="refTable" class="mt-1 block w-full px-2 py-1.5 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500">Ref. Column:</label>
+                        <input type="text" name="refColumn" placeholder="e.g., id" class="mt-1 block w-full px-2 py-1.5 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-500">Description/Hint (Optional):</label>
+                    <input type="text" name="colDesc" placeholder="e.g., unique identifier" class="mt-1 block w-full px-2 py-1.5 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                </div>`;
+            columnsContainer.appendChild(div);
+            updateAllForeignKeyOptions(); // Update FK dropdowns after adding column
+        }
+        
+        window.removeColumn = function(columnId) {
+            document.getElementById(columnId)?.remove();
+        }
+        
+        // Modified to work with the new isForeignKey checkbox
+        window.toggleForeignKeyUI = function(checkboxElement) {
+            const fkOptions = checkboxElement.closest('.p-3').querySelector('.foreign-key-options');
+            fkOptions.style.display = checkboxElement.checked ? 'grid' : 'none';
+        }
+
+        function updateAllForeignKeyOptions() {
+            const tableNames = Array.from(document.querySelectorAll('.tableNameInput'))
+                                   .map(input => input.value.trim())
+                                   .filter(Boolean);
+            
+            document.querySelectorAll('select[name="refTable"]').forEach(select => {
+                const currentVal = select.value;
+                select.innerHTML = tableNames.map(name => `<option value="${name}">${name}</option>`).join('');
+                if (tableNames.includes(currentVal)) {
+                    select.value = currentVal;
+                }
+            });
+        }
+        
+        function setButtonLoading(isLoading) {
+            generateDataBtn.disabled = isLoading;
+            generateIcon.classList.toggle('hidden', isLoading);
+            loadingIcon.classList.toggle('hidden', !isLoading);
+            generateButtonText.textContent = isLoading ? 'Generating...' : 'Generate Data';
+            generateDataBtn.classList.toggle('opacity-75', isLoading);
+            generateDataBtn.classList.toggle('cursor-not-allowed', isLoading);
+        }
+
+        // New function to handle loading state for SQL generation button
+        function setSqlButtonLoading(isLoading) {
+            generateSqlQueryBtn.disabled = isLoading;
+            generateSqlIcon.classList.toggle('hidden', isLoading);
+            loadingSqlIcon.classList.toggle('hidden', !isLoading);
+            generateSqlButtonText.textContent = isLoading ? 'Generating SQL...' : 'Generate SQL Query';
+            generateSqlQueryBtn.classList.toggle('opacity-75', isLoading);
+            generateSqlQueryBtn.classList.toggle('cursor-not-allowed', isLoading);
+        }
+
+
+        function showStatusMessage(message, type = 'info', targetElement = statusMessage) {
+            targetElement.textContent = message;
+            targetElement.className = 'mb-4 p-3 rounded-md text-sm'; // Reset classes
+            targetElement.classList.remove('hidden');
+
+            const typeClasses = {
+                success: ['bg-green-100', 'text-green-800'],
+                error: ['bg-red-100', 'text-red-800'],
+                info: ['bg-blue-100', 'text-blue-800'],
+            };
+            targetElement.classList.add(...(typeClasses[type] || typeClasses.info));
+        }
+        
+        function hideStatusMessage(targetElement = statusMessage) {
+            targetElement.classList.add('hidden');
+        }
+
+        function validateForeignKeyIntegrity(generatedData, schema) {
+            let isValid = true;
+            const validationDetails = [];
+
+            const primaryKeys = {};
+            schema.forEach(tableSchema => {
+                const tableName = tableSchema.name;
+                // Find primary key based on the new isPrimaryKey flag
+                const pkColumn = tableSchema.columns.find(col => col.isPrimaryKey);
+                if (pkColumn && generatedData[tableName]) {
+                    primaryKeys[tableName] = new Set(generatedData[tableName].map(row => row[pkColumn.name]));
+                }
+            });
+
+            schema.forEach(tableSchema => {
+                const tableName = tableSchema.name;
+                tableSchema.columns.forEach(col => {
+                    // Check for foreign key based on the new isForeignKey flag
+                    if (col.isForeignKey && col.foreignKey && generatedData[tableName]) {
+                        const refTable = col.foreignKey.table;
+                        const refColumn = col.foreignKey.column;
+                        const validPks = primaryKeys[refTable];
+
+                        if (!validPks) {
+                            validationDetails.push(`Warning: Referenced table "${refTable}" for FK "${col.name}" in "${tableName}" has no generated data or primary keys.`);
+                            return; 
+                        }
+
+                        let invalidFkCount = 0;
+                        generatedData[tableName].forEach(row => {
+                            const fkValue = row[col.name];
+                            if (fkValue !== undefined && fkValue !== null && !validPks.has(fkValue)) {
+                                invalidFkCount++;
+                                isValid = false; 
+                            }
+                        });
+
+                        if (invalidFkCount > 0) {
+                            validationDetails.push(`⛔ Failed: ${invalidFkCount} invalid foreign key values found in "${tableName}.${col.name}" referencing "${refTable}.${refColumn}".`);
+                        } else {
+                            validationDetails.push(`✅ Passed: All foreign key values in "${tableName}.${col.name}" are valid.`);
+                        }
+                    }
+                });
+            });
+
+            if (validationDetails.length === 0) {
+                validationDetails.push("No foreign keys defined or no data to validate.");
+                isValid = true;
+            }
+
+            return { isValid, details: validationDetails.join('<br>') };
+        }
+
+        // Helper function to convert JSON array to CSV string
+        function convertToCsv(jsonDataArray) {
+            if (!jsonDataArray || jsonDataArray.length === 0) {
+                return '';
+            }
+
+            const headers = Object.keys(jsonDataArray[0]);
+            const csvRows = [];
+
+            // Add headers row
+            csvRows.push(headers.map(header => `"${header.replace(/"/g, '""')}"`).join(','));
+
+            // Add data rows
+            jsonDataArray.forEach(row => {
+                const values = headers.map(header => {
+                    let value = row[header];
+                    if (value === null || value === undefined) {
+                        value = '';
+                    } else if (typeof value === 'object') {
+                        value = JSON.stringify(value); // Stringify objects/arrays within cells
+                    } else {
+                        value = String(value);
+                    }
+                    // Escape double quotes and enclose in quotes if contains comma, quote, or newline
+                    if (value.includes(',') || value.includes('"') || value.includes('\n')) {
+                        return `"${value.replace(/"/g, '""')}"`;
+                    }
+                    return value;
+                });
+                csvRows.push(values.join(','));
+            });
+
+            return csvRows.join('\n');
+        }
+
+        // Function to download CSV
+        function downloadCsv(data, modelName) {
+            if (!data) {
+                showStatusMessage('No data available to download.', 'info');
+                return;
+            }
+
+            // Iterate through each table in the generated data and create a separate CSV
+            for (const tableName in data) {
+                if (Object.hasOwnProperty.call(data, tableName)) {
+                    const tableData = data[tableName];
+                    if (tableData && tableData.length > 0) {
+                        const csvContent = convertToCsv(tableData);
+                        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                        const url = URL.createObjectURL(blob);
+                        const link = document.createElement('a');
+                        link.setAttribute('href', url);
+                        link.setAttribute('download', `${tableName}_${modelName.replace(/[^a-zA-Z0-9]/g, '_')}_data.csv`);
+                        document.body.appendChild(link); // Required for Firefox
+                        link.click();
+                        document.body.removeChild(link); // Clean up
+                        URL.revokeObjectURL(url); // Free up memory
+                    } else {
+                        console.warn(`No data for table "${tableName}" to download.`);
+                    }
+                }
+            }
+        }
+
+        /**
+         * Parses the current schema from the UI into a structured object.
+         * @returns {Array<Object>} An array of table schema objects.
+         * @throws {Error} If table or column names are missing, or foreign key details are incomplete.
+         */
+        function parseSchemaFromUI() {
+            const tables = [];
+            document.querySelectorAll('#tables-container > div[id^="table-"]').forEach(tableDiv => {
+                const tableName = tableDiv.querySelector('.tableNameInput').value.trim();
+                if (!tableName) throw new Error("A table is missing a name. Please ensure all tables have names.");
+                
+                const table = { name: tableName, columns: [] };
+                tableDiv.querySelectorAll('.columns-container > div[id*="-column-"]').forEach(colDiv => {
+                    const nameInput = colDiv.querySelector('input[name="colName"]');
+                    if (nameInput?.value) {
+                        const isPrimaryKey = colDiv.querySelector('input[name="isPrimaryKey"]').checked;
+                        const isForeignKey = colDiv.querySelector('input[name="isForeignKey"]').checked;
+
+                        const column = {
+                            name: nameInput.value.trim(),
+                            type: colDiv.querySelector('select[name="colType"]').value,
+                            description: colDiv.querySelector('input[name="colDesc"]').value.trim(),
+                            isPrimaryKey: isPrimaryKey,
+                            isForeignKey: isForeignKey
+                        };
+                        
+                        if (isForeignKey) {
+                            const refTable = colDiv.querySelector('select[name="refTable"]').value;
+                            const refColumn = colDiv.querySelector('input[name="refColumn"]').value.trim();
+                            if (!refTable || !refColumn) throw new Error(`Foreign key details (Reference Table/Column) are incomplete for column '${column.name}' in table '${tableName}'.`);
+                            column.foreignKey = { table: refTable, column: refColumn };
+                        }
+                        table.columns.push(column);
+                    }
+                });
+                if (table.columns.length === 0) throw new Error(`Table "${tableName}" must have at least one column defined.`);
+                tables.push(table);
+            });
+            if (tables.length === 0) throw new Error("Please define at least one table in the schema to generate data.");
+            return tables;
+        }
+
+        async function handleGenerateData() {
+            hideStatusMessage(statusMessage); // Hide primary status message
+            setButtonLoading(true);
+            resultsSection.classList.add('hidden');
+            resultsContainer.innerHTML = '';
+            noResultsMessage.classList.add('hidden');
+            downloadCsvBtn.classList.add('hidden');
+            lastGeneratedData = null;
+
+            const apiKey = apiKeyInput.value.trim();
+            if (!apiKey) {
+                showStatusMessage('API Key is required. Please paste your key.', 'error', statusMessage);
+                setButtonLoading(false);
+                return;
+            }
+
+            const numRows = parseInt(numRowsInput.value);
+            const selectedProvider = apiProviderSelect.value;
+            const selectedModelOption = modelSelect.options[modelSelect.selectedIndex];
+            const selectedModel = selectedModelOption ? { id: selectedModelOption.value, name: selectedModelOption.textContent } : null;
+
+            if (!selectedModel) {
+                showStatusMessage('Please select a model to generate data.', 'error', statusMessage);
+                setButtonLoading(false);
+                return;
+            }
+
+            let tables;
+            try {
+                tables = parseSchemaFromUI();
+            } catch (error) {
+                showStatusMessage(`Schema Error: ${error.message}`, 'error', statusMessage);
+                setButtonLoading(false);
+                return;
+            }
+
+            let basePrompt = `Generate realistic synthetic (fake) data for a database schema with ${tables.length} tables. The desired number of rows for each table is approximately ${numRows}. The output should be a single JSON object where keys are the table names and values are arrays of row objects. Maintain referential integrity for all FOREIGN KEY relationships. Values in a foreign key column must exist in the referenced column of the parent table.
+Specifically, for foreign key columns (marked with isForeignKey: true), generate values that explicitly reference existing primary keys in the target table. For example, if 'posts.author_id' is a foreign key referencing 'users.id', then every 'author_id' in the 'posts' data must be an 'id' that exists in the 'users' data.
+
+Database Schema:
+`;
+            tables.forEach(table => {
+                basePrompt += `\nTable: "${table.name}"\nColumns:\n`;
+                table.columns.forEach(col => {
+                    basePrompt += `- Name: "${col.name}", Type: ${col.type}`;
+                    if (col.isPrimaryKey) basePrompt += `, Primary Key`;
+                    if (col.isForeignKey) basePrompt += `, Foreign Key, References: "${col.foreignKey.table}"("${col.foreignKey.column}")`;
+                    if (col.description) basePrompt += `, Description: "${col.description}"`;
+                    basePrompt += "\n";
+                });
+            });
+            basePrompt += `\nOutput ONLY the JSON object. Do not include any other text, titles, or explanations.`;
+
+            showStatusMessage(`Generating data using selected model from ${selectedProvider}... this may take a moment.`, 'info', statusMessage);
+            
+            try {
+                let fetchPromise;
+
+                if (selectedProvider === 'openrouter') {
+                    fetchPromise = fetch("https://openrouter.ai/api/v1/chat/completions", {
+                        method: 'POST',
+                        headers: { 
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${apiKey}`,
+                            'HTTP-Referer': location.href, 
+                            'X-Title': 'Multi-Table Data Gen' 
+                        },
+                        body: JSON.stringify({
+                            model: selectedModel.id,
+                            messages: [{ role: "user", content: basePrompt }],
+                            response_format: { type: "json_object" } 
+                        })
+                    });
+                } else if (selectedProvider === 'google-ai-studio') {
+                    fetchPromise = fetch(`https://generativelanguage.googleapis.com/v1beta/models/${selectedModel.id}:generateContent?key=${apiKey}`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            contents: [{ role: "user", parts: [{ text: basePrompt }] }],
+                            generationConfig: {
+                                responseMimeType: "application/json"
+                            }
+                        })
+                    });
+                }
+
+                const response = await fetchPromise;
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    throw new Error(`API Error from ${selectedModel.name} (${selectedModel.id}): Status ${response.status}. Response: ${errorText}`);
+                }
+                const result = await response.json();
+
+                let rawText;
+                if (selectedProvider === 'openrouter') {
+                    if (!result.choices || result.choices.length === 0 || !result.choices[0].message || !result.choices[0].message.content) {
+                        throw new Error(`AI response from ${selectedModel.name} (${selectedModel.id}) was empty or in an unexpected format.`);
+                    }
+                    rawText = result.choices[0].message.content.trim();
+                    if (rawText.startsWith('```json') && rawText.endsWith('```')) {
+                        rawText = rawText.substring(7, rawText.length - 3).trim();
+                    }
+                } else if (selectedProvider === 'google-ai-studio') {
+                    if (!result.candidates || result.candidates.length === 0 || !result.candidates[0].content || !result.candidates[0].content.parts || result.candidates[0].content.parts.length === 0) {
+                        throw new Error(`AI response from ${selectedModel.name} (${selectedModel.id}) was empty or in an unexpected format.`);
+                    }
+                    rawText = result.candidates[0].content.parts[0].text.trim();
+                }
+
+                let generatedData;
+                try {
+                    generatedData = JSON.parse(rawText);
+                    const validationResult = validateForeignKeyIntegrity(generatedData, tables);
+                    const modelResult = { modelName: selectedModel.name, modelId: selectedModel.id, data: generatedData, validation: validationResult, error: null };
+                    
+                    displaySingleModelResult(modelResult, tables);
+                    showStatusMessage(`Data generation complete for model: ${modelResult.modelName}. Check results below.`, 'success', statusMessage);
+                    lastGeneratedData = modelResult; // Store the successful result for CSV download
+                    if (modelResult.data && Object.keys(modelResult.data).length > 0) {
+                        downloadCsvBtn.classList.remove('hidden');
+                    }
+
+                } catch (parseError) {
+                    console.error(`--- Raw AI Response from ${selectedModel.name} that failed to parse ---`);
+                    console.error(rawText);
+                    throw new Error(`JSON parse error: ${parseError.message}. Raw response logged to console.`);
+                }
+
+            } catch (error) {
+                console.error('--- DETAILED ERROR ---', error);
+                let errorMessage = error.message;
+                let retryDelayMs = 0;
+
+                if (error.message.includes("Status 429")) {
+                    try {
+                        const errorResponse = JSON.parse(error.message.split('Response: ')[1]);
+                        if (errorResponse.error && errorResponse.error.details) {
+                            const retryInfo = errorResponse.error.details.find(d => d['@type'] === 'type.googleapis.com/google.rpc.RetryInfo');
+                            if (retryInfo && retryInfo.retryDelay) {
+                                const delayMatch = retryInfo.retryDelay.match(/(\d+)s/);
+                                if (delayMatch && delayMatch[1]) {
+                                    retryDelayMs = parseInt(delayMatch[1]) * 1000;
+                                }
+                            }
+                        }
+                    } catch (e) {
+                        console.warn("Could not parse detailed error response for retry delay:", e);
+                    }
+
+                    if (selectedProvider === 'google-ai-studio' && retryDelayMs > 0) {
+                        errorMessage = `Rate limit exceeded for Google AI Studio. Please wait ${retryDelayMs / 1000} seconds before trying again.`;
+                    } else {
+                        errorMessage = `Rate limit exceeded. Please wait a moment and try again.`;
+                        retryDelayMs = 30000;
+                    }
+                } else if (error.message.includes("Status 400") && error.message.includes("not a valid model ID")) {
+                    errorMessage = `Selected model ID is not valid for ${selectedProvider}. Please choose another model.`;
+                }
+
+                showStatusMessage(`Error: ${errorMessage}`, 'error', statusMessage);
+                noResultsMessage.classList.remove('hidden');
+                resultsSection.classList.remove('hidden');
+                
+                if (retryDelayMs > 0) {
+                    setButtonLoading(true); // Keep loading state during cooldown
+                    generateButtonText.textContent = `Waiting (${retryDelayMs / 1000}s)...`;
+                    await new Promise(resolve => setTimeout(resolve, retryDelayMs));
+                    // After cooldown, re-enable and re-attempt
+                    hideStatusMessage(statusMessage);
+                    return handleGenerateData(); // Recursive call
+                }
+                
+            } finally {
+                setButtonLoading(false); // Ensure button is reset after final attempt (success or error)
+            }
+        }
+
+        /**
+         * Handles the SQL query generation process.
+         */
+        async function handleGenerateSqlQuery() {
+            hideStatusMessage(sqlStatusMessage); // Hide SQL status message
+            setSqlButtonLoading(true);
+            sqlResultDisplayContainer.classList.add('hidden');
+            sqlResultDisplay.textContent = ''; // Clear previous SQL results
+
+            const apiKey = apiKeyInput.value.trim();
+            if (!apiKey) {
+                showStatusMessage('API Key is required to generate SQL. Please paste your key.', 'error', sqlStatusMessage);
+                setSqlButtonLoading(false);
+                return;
+            }
+
+            const selectedQueryType = sqlQueryTypeSelect.value;
+            const sqlInstruction = sqlQueryInstructionInput.value.trim();
+            if (!sqlInstruction) {
+                showStatusMessage('Please enter an instruction for the SQL query.', 'error', sqlStatusMessage);
+                setSqlButtonLoading(false);
+                return;
+            }
+
+            const selectedProvider = apiProviderSelect.value;
+            const selectedModelOption = modelSelect.options[modelSelect.selectedIndex];
+            const selectedModel = selectedModelOption ? { id: selectedModelOption.value, name: selectedModelOption.textContent } : null;
+
+            if (!selectedModel) {
+                showStatusMessage('Please select a model to generate SQL.', 'error', sqlStatusMessage);
+                setSqlButtonLoading(false);
+                return;
+            }
+
+            let tables;
+            try {
+                tables = parseSchemaFromUI(); // Get the latest schema from the UI
+            } catch (error) {
+                showStatusMessage(`Schema Error: ${error.message} (for SQL generation)`, 'error', sqlStatusMessage);
+                setSqlButtonLoading(false);
+                return;
+            }
+
+            let prompt = `Given the following database schema, generate a SQL query based on the user's instruction.
+The query type requested is: "${selectedQueryType}".
+Output ONLY the SQL query. Do not include any other text, explanations, or markdown wrappers (like \`\`\`sql).
+
+Database Schema:
+`;
+            tables.forEach(table => {
+                prompt += `\nTable: "${table.name}"\nColumns:\n`;
+                table.columns.forEach(col => {
+                    prompt += `- Name: "${col.name}", Type: ${col.type}`;
+                    if (col.isPrimaryKey) prompt += `, Primary Key`;
+                    if (col.isForeignKey) prompt += `, Foreign Key, References: "${col.foreignKey.table}"("${col.foreignKey.column}")`;
+                    if (col.description) prompt += `, Description: "${col.description}"`;
+                    prompt += "\n";
+                });
+            });
+
+            if (lastGeneratedData && Object.keys(lastGeneratedData.data).length > 0) {
+                prompt += `\n\nExample Data (for context, do not include in final query):
+\`\`\`json\n${JSON.stringify(lastGeneratedData.data, null, 2)}\n\`\`\`
+`;
+            }
+
+            prompt += `\nUser Instruction: "${sqlInstruction}"\n\nSQL Query:`;
+
+            showStatusMessage(`Generating SQL query using selected model from ${selectedProvider}...`, 'info', sqlStatusMessage);
+
+            try {
+                let fetchPromise;
+
+                if (selectedProvider === 'openrouter') {
+                    fetchPromise = fetch("https://openrouter.ai/api/v1/chat/completions", {
+                        method: 'POST',
+                        headers: { 
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${apiKey}`,
+                            'HTTP-Referer': location.href, 
+                            'X-Title': 'Multi-Table SQL Gen' 
+                        },
+                        body: JSON.stringify({
+                            model: selectedModel.id,
+                            messages: [{ role: "user", content: prompt }]
+                        })
+                    });
+                } else if (selectedProvider === 'google-ai-studio') {
+                    fetchPromise = fetch(`https://generativelanguage.googleapis.com/v1beta/models/${selectedModel.id}:generateContent?key=${apiKey}`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            contents: [{ role: "user", parts: [{ text: prompt }] }]
+                        })
+                    });
+                }
+
+                const response = await fetchPromise;
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    throw new Error(`API Error from ${selectedModel.name} (${selectedModel.id}): Status ${response.status}. Response: ${errorText}`);
+                }
+                const result = await response.json();
+
+                let generatedSql;
+                if (selectedProvider === 'openrouter') {
+                    if (!result.choices || result.choices.length === 0 || !result.choices[0].message || !result.choices[0].message.content) {
+                        throw new Error(`AI response from ${selectedModel.name} (${selectedModel.id}) was empty or in an unexpected format.`);
+                    }
+                    generatedSql = result.choices[0].message.content.trim();
+                } else if (selectedProvider === 'google-ai-studio') {
+                    if (!result.candidates || result.candidates.length === 0 || !result.candidates[0].content || !result.candidates[0].content.parts || result.candidates[0].content.parts.length === 0) {
+                        throw new Error(`AI response from ${selectedModel.name} (${selectedModel.id}) was empty or in an unexpected format.`);
+                    }
+                    generatedSql = result.candidates[0].content.parts[0].text.trim();
+                }
+
+                // Remove any markdown code block wrappers (e.g., ```sql\n...\n```)
+                if (generatedSql.startsWith('```sql')) {
+                    generatedSql = generatedSql.substring(generatedSql.indexOf('\n') + 1);
+                }
+                if (generatedSql.endsWith('```')) {
+                    generatedSql = generatedSql.substring(0, generatedSql.length - 3);
+                }
+                generatedSql = generatedSql.trim();
+
+                sqlResultDisplay.textContent = generatedSql;
+                sqlResultDisplayContainer.classList.remove('hidden');
+                showStatusMessage(`SQL query generated successfully.`, 'success', sqlStatusMessage);
+
+            } catch (error) {
+                console.error('--- SQL GENERATION ERROR ---', error);
+                let errorMessage = error.message;
+                let retryDelayMs = 0;
+
+                if (error.message.includes("Status 429")) {
+                    try {
+                        const errorResponse = JSON.parse(error.message.split('Response: ')[1]);
+                        if (errorResponse.error && errorResponse.error.details) {
+                            const retryInfo = errorResponse.error.details.find(d => d['@type'] === 'type.googleapis.com/google.rpc.RetryInfo');
+                            if (retryInfo && retryInfo.retryDelay) {
+                                const delayMatch = retryInfo.retryDelay.match(/(\d+)s/);
+                                if (delayMatch && delayMatch[1]) {
+                                    retryDelayMs = parseInt(delayMatch[1]) * 1000;
+                                }
+                            }
+                        }
+                    } catch (e) {
+                        console.warn("Could not parse detailed error response for retry delay in SQL generation:", e);
+                    }
+
+                    if (selectedProvider === 'google-ai-studio' && retryDelayMs > 0) {
+                        errorMessage = `Rate limit exceeded for Google AI Studio. Please wait ${retryDelayMs / 1000} seconds before trying again.`;
+                    } else {
+                        errorMessage = `Rate limit exceeded. Please wait a moment and try again.`;
+                        retryDelayMs = 30000;
+                    }
+                } else if (error.message.includes("Status 400") && error.message.includes("not a valid model ID")) {
+                    errorMessage = `Selected model ID is not valid for ${selectedProvider}. Please choose another model.`;
+                }
+
+                showStatusMessage(`Error: ${errorMessage}`, 'error', sqlStatusMessage);
+                
+                if (retryDelayMs > 0) {
+                    setSqlButtonLoading(true); // Keep loading state during cooldown
+                    generateSqlButtonText.textContent = `Waiting (${retryDelayMs / 1000}s)...`;
+                    await new Promise(resolve => setTimeout(resolve, retryDelayMs));
+                    hideStatusMessage(sqlStatusMessage);
+                    return handleGenerateSqlQuery(); // Recursive call
+                }
+            } finally {
+                setSqlButtonLoading(false); // Ensure button is reset after final attempt (success or error)
+            }
+        }
+
+        /**
+         * Displays the generated data and validation results for a single model.
+         * @param {Object} modelResult - The result object for the single model.
+         * @param {Array<Object>} schema - The schema definition used for generation.
+         */
+        function displaySingleModelResult(modelResult, schema) {
+            resultsContainer.innerHTML = ''; // Clear previous results
+            resultsSection.classList.remove('hidden');
+
+            if (!modelResult) {
+                noResultsMessage.classList.remove('hidden');
+                return;
+            }
+            noResultsMessage.classList.add('hidden');
+
+            const modelCard = document.createElement('div');
+            modelCard.classList.add('bg-white', 'p-6', 'rounded-xl', 'shadow-lg', 'border', 'border-gray-200');
+            
+            let validationStatusHtml = '';
+            let overallStatusClass = '';
+
+            if (modelResult.error) {
+                validationStatusHtml = `<p class="text-red-600 font-semibold">Generation Failed:</p><p class="text-red-500 text-sm">${modelResult.error}</p>`;
+                overallStatusClass = 'border-red-400';
+            } else if (modelResult.validation) {
+                overallStatusClass = modelResult.validation.isValid ? 'border-green-400' : 'border-orange-400';
+                validationStatusHtml = `
+                    <p class="font-semibold ${modelResult.validation.isValid ? 'text-green-600' : 'text-orange-600'}">
+                        Foreign Key Integrity: ${modelResult.validation.isValid ? 'Passed' : 'Failed'}
+                    </p>
+                    <div class="text-gray-700 text-sm mt-1">${modelResult.validation.details}</div>
+                `;
+            } else {
+                validationStatusHtml = `<p class="text-gray-500 text-sm">Validation could not be performed (no data).</p>`;
+                overallStatusClass = 'border-gray-300';
+            }
+
+            modelCard.innerHTML = `
+                <h3 class="text-2xl font-bold text-gray-800 mb-4">${modelResult.modelName}</h3>
+                <div class="mb-4 p-3 rounded-lg border-l-4 ${overallStatusClass}">
+                    ${validationStatusHtml}
+                </div>
+                <div class="space-y-6 mt-6 model-data-container"></div>
+            `;
+            resultsContainer.appendChild(modelCard);
+
+            const modelDataContainer = modelCard.querySelector('.model-data-container');
+
+            if (modelResult.data && Object.keys(modelResult.data).length > 0) {
+                schema.forEach(tableSchema => {
+                    const tableName = tableSchema.name;
+                    const tableData = modelResult.data[tableName];
+                    const tableWrapper = document.createElement('div');
+                    tableWrapper.innerHTML = `
+                        <h4 class="text-lg font-semibold text-gray-700 mb-2 mt-4">${tableName} Data</h4>
+                        <div class="bg-gray-50 p-4 rounded-md shadow-inner overflow-x-auto table-container">
+                            <table class="min-w-full divide-y divide-gray-200"><thead class="bg-gray-100"></thead><tbody class="bg-white divide-y divide-gray-200"></tbody></table>
+                        </div>`;
+
+                    const currentTableHead = tableWrapper.querySelector('thead');
+                    const currentTableBody = tableWrapper.querySelector('tbody');
+
+                    if (tableData?.length > 0) {
+                        const headerRow = document.createElement('tr');
+                        tableSchema.columns.forEach(col => {
+                            const th = document.createElement('th');
+                            th.className = 'px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider';
+                            th.textContent = col.name;
+                            headerRow.appendChild(th);
+                        });
+                        currentTableHead.appendChild(headerRow);
+
+                        tableData.forEach(rowData => {
+                            const tr = document.createElement('tr');
+                            tr.className = 'hover:bg-gray-50 transition-colors duration-150';
+                            tableSchema.columns.forEach(col => {
+                                const td = document.createElement('td');
+                                td.className = 'px-4 py-3 whitespace-nowrap text-sm text-gray-700';
+                                td.textContent = String(rowData[col.name] ?? 'NULL');
+                                tr.appendChild(td);
+                            });
+                            currentTableBody.appendChild(tr);
+                        });
+                    } else {
+                        currentTableHead.innerHTML = `<tr><th class="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Info</th></tr>`;
+                        currentTableBody.innerHTML = `<tr><td class="text-center py-4 text-gray-500 px-4" colspan="${tableSchema.columns.length || 1}">No data was generated for this table by this model.</td></tr>`;
+                    }
+                    modelDataContainer.appendChild(tableWrapper);
+                });
+            } else if (!modelResult.error) {
+                modelDataContainer.innerHTML = `<p class="text-gray-500 text-center py-4">No data was successfully generated by this model.</p>`;
+            }
+        }
+
+        // --- Event Listeners ---
+        addTableBtn.addEventListener('click', () => addTable());
+        generateDataBtn.addEventListener('click', handleGenerateData);
+        generateSqlQueryBtn.addEventListener('click', handleGenerateSqlQuery); // SQL generation button listener
+        downloadCsvBtn.addEventListener('click', () => {
+            if (lastGeneratedData) {
+                downloadCsv(lastGeneratedData.data, lastGeneratedData.modelName);
+            }
+        });
+        tablesContainer.addEventListener('input', (e) => {
+            if (e.target.classList.contains('tableNameInput')) {
+                updateAllForeignKeyOptions();
+            }
+        });
+
+        // New event listener for SQL Query Type dropdown
+        sqlQueryTypeSelect.addEventListener('change', updateSqlQueryInstructionHint);
+
+
+        /**
+         * Updates the model selection dropdown and API key hint based on the selected API provider.
+         */
+        function updateModelAndApiKeyHint() {
+            const selectedProvider = apiProviderSelect.value;
+            modelSelect.innerHTML = ''; // Clear existing options
+            apiKeyInput.value = ''; // Clear API key when changing provider
+
+            // Populate models based on the selected provider
+            modelsByProvider[selectedProvider].forEach(model => {
+                const option = document.createElement('option');
+                option.value = model.id;
+                option.textContent = model.name;
+                modelSelect.appendChild(option);
+            });
+
+            // Set default selection if any models exist for the provider
+            if (modelSelect.options.length > 0) {
+                modelSelect.options[0].selected = true; // Select the first model by default
+            }
+
+            // Update API key label and hint based on provider
+            if (selectedProvider === 'openrouter') {
+                apiKeyLabel.textContent = 'OpenRouter API Key:';
+                apiKeyInput.placeholder = 'sk-or-v1-...' ;
+                apiKeyHint.innerHTML = 'Get your free key from <a href="https://openrouter.ai/keys" target="_blank" class="text-indigo-600 hover:underline">OpenRouter.ai</a>.';
+            } else if (selectedProvider === 'google-ai-studio') {
+                apiKeyLabel.textContent = 'Google AI Studio API Key:';
+                apiKeyInput.placeholder = 'AIzaSy...' ;
+                // Updated hint for Google AI Studio
+                apiKeyHint.innerHTML = 'Get your free key from <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-indigo-600 hover:underline">Google AI Studio</a>.';
+            }
+        }
+
+        /**
+         * Populates the SQL Query Type dropdown and sets its initial state.
+         */
+        function initializeSqlQueryTypeSelect() {
+            sqlQueryTypes.forEach(type => {
+                const option = document.createElement('option');
+                option.value = type.value;
+                option.textContent = type.text;
+                sqlQueryTypeSelect.appendChild(option);
+            });
+            updateSqlQueryInstructionHint(); // Set initial placeholder
+        }
+
+        /**
+         * Updates the placeholder and hint for the SQL query instruction based on the selected query type.
+         */
+        function updateSqlQueryInstructionHint() {
+            const selectedType = sqlQueryTypeSelect.value;
+            const selectedTypeObj = sqlQueryTypes.find(type => type.value === selectedType);
+            if (selectedTypeObj) {
+                sqlQueryInstructionInput.placeholder = selectedTypeObj.placeholder;
+                sqlInstructionHint.textContent = `Provide a natural language description for a "${selectedTypeObj.text}" query.`;
+            }
+        }
+
+
+        apiProviderSelect.addEventListener('change', updateModelAndApiKeyHint);
+
+        // --- Initial Setup ---
+        function initializeDefaultSchema() {
+            tablesContainer.innerHTML = ''; // Clear existing tables
+            tableCount = 0; // Reset table count
+
+            const usersTableId = addTable('users');
+            window.addColumn(usersTableId);
+            window.addColumn(usersTableId);
+            window.addColumn(usersTableId);
+            
+            let uCol1 = document.querySelector(`#${usersTableId} .columns-container > div:nth-child(1)`);
+            uCol1.querySelector('input[name="colName"]').value = 'id';
+            uCol1.querySelector('select[name="colType"]').value = 'INTEGER';
+            uCol1.querySelector('input[name="colDesc"]').value = 'Unique user identifier';
+            uCol1.querySelector('input[name="isPrimaryKey"]').checked = true; // Set as Primary Key
+            
+            let uCol2 = document.querySelector(`#${usersTableId} .columns-container > div:nth-child(2)`);
+            uCol2.querySelector('input[name="colName"]').value = 'full_name';
+            uCol2.querySelector('select[name="colType"]').value = 'FULL_NAME';
+            uCol2.querySelector('input[name="colDesc"]').value = 'Full name of the user';
+
+            let uCol3 = document.querySelector(`#${usersTableId} .columns-container > div:nth-child(3)`);
+            uCol3.querySelector('input[name="colName"]').value = 'email';
+            uCol3.querySelector('select[name="colType"]').value = 'EMAIL';
+            uCol3.querySelector('input[name="colDesc"]').value = 'Email address of the user';
+
+            const postsTableId = addTable('posts');
+            window.addColumn(postsTableId);
+            window.addColumn(postsTableId);
+            window.addColumn(postsTableId);
+            
+            let pCol1 = document.querySelector(`#${postsTableId} .columns-container > div:nth-child(1)`);
+            pCol1.querySelector('input[name="colName"]').value = 'post_id';
+            pCol1.querySelector('select[name="colType"]').value = 'INTEGER';
+            pCol1.querySelector('input[name="colDesc"]').value = 'Unique post identifier';
+            pCol1.querySelector('input[name="isPrimaryKey"]').checked = true; // Set as Primary Key
+
+            let pCol2 = document.querySelector(`#${postsTableId} .columns-container > div:nth-child(2)`);
+            pCol2.querySelector('input[name="colName"]').value = 'content';
+            pCol2.querySelector('select[name="colType"]').value = 'TEXT';
+            pCol2.querySelector('input[name="colDesc"]').value = 'The content of the blog post';
+            
+            let pCol3 = document.querySelector(`#${postsTableId} .columns-container > div:nth-child(3)`);
+            pCol3.querySelector('input[name="colName"]').value = 'author_id';
+            pCol3.querySelector('select[name="colType"]').value = 'INTEGER'; // FKs are now just their data type
+            pCol3.querySelector('input[name="isForeignKey"]').checked = true; // Set as Foreign Key
+            window.toggleForeignKeyUI(pCol3.querySelector('input[name="isForeignKey"]')); // Show FK options
+            pCol3.querySelector('select[name="refTable"]').value = 'users';
+            pCol3.querySelector('input[name="refColumn"]').value = 'id';
+            pCol3.querySelector('input[name="colDesc"]').value = 'Links to the users table';
+
+            updateAllForeignKeyOptions();
+        }
+
+        initializeDefaultSchema();
+        updateModelAndApiKeyHint(); // Call initially to set correct models and hints for default provider
+        initializeSqlQueryTypeSelect(); // Initialize the new SQL query type dropdown
+    </script>
+<script>
+        document.getElementById('schemaTemplateSelect').addEventListener('change', function () {
+            const selected = this.value;
+            tablesContainer.innerHTML = '';
+            tableCount = 0;
+
+            if (selected === 'ecommerce') {
+                const cust = addTable('customers');
+                window.addColumn(cust); // customer_id
+                window.addColumn(cust); // full_name
+                window.addColumn(cust); // email
+                window.addColumn(cust); // address
+                let cc = document.querySelectorAll(`#${cust} .columns-container > div`);
+                cc[0].querySelector('input[name="colName"]').value = 'customer_id';
+                cc[0].querySelector('select[name="colType"]').value = 'INTEGER';
+                cc[0].querySelector('input[name="colDesc"]').value = 'Primary key';
+                cc[0].querySelector('input[name="isPrimaryKey"]').checked = true;
+
+                cc[1].querySelector('input[name="colName"]').value = 'full_name';
+                cc[1].querySelector('select[name="colType"]').value = 'FULL_NAME';
+                cc[2].querySelector('input[name="colName"]').value = 'email';
+                cc[2].querySelector('select[name="colType"]').value = 'EMAIL';
+                cc[3].querySelector('input[name="colName"]').value = 'address';
+                cc[3].querySelector('select[name="colType"]').value = 'TEXT';
+
+                const prod = addTable('products');
+                window.addColumn(prod); // product_id
+                window.addColumn(prod); // name
+                window.addColumn(prod); // price
+                window.addColumn(prod); // stock
+                let pc = document.querySelectorAll(`#${prod} .columns-container > div`);
+                pc[0].querySelector('input[name="colName"]').value = 'product_id';
+                pc[0].querySelector('select[name="colType"]').value = 'INTEGER';
+                pc[0].querySelector('input[name="colDesc"]').value = 'Primary key';
+                pc[0].querySelector('input[name="isPrimaryKey"]').checked = true;
+
+                pc[1].querySelector('input[name="colName"]').value = 'name';
+                pc[1].querySelector('select[name="colType"]').value = 'TEXT';
+                pc[2].querySelector('input[name="colName"]').value = 'price';
+                pc[2].querySelector('select[name="colType"]').value = 'FLOAT';
+                pc[3].querySelector('input[name="colName"]').value = 'stock';
+                pc[3].querySelector('select[name="colType"]').value = 'INTEGER';
+
+                const orders = addTable('orders');
+                window.addColumn(orders); // order_id
+                window.addColumn(orders); // customer_id
+                window.addColumn(orders); // order_date
+                window.addColumn(orders); // total_amount
+                let oc = document.querySelectorAll(`#${orders} .columns-container > div`);
+                oc[0].querySelector('input[name="colName"]').value = 'order_id';
+                oc[0].querySelector('select[name="colType"]').value = 'INTEGER';
+                oc[0].querySelector('input[name="colDesc"]').value = 'Primary key';
+                oc[0].querySelector('input[name="isPrimaryKey"]').checked = true;
+
+                oc[1].querySelector('input[name="colName"]').value = 'customer_id';
+                oc[1].querySelector('select[name="colType"]').value = 'INTEGER';
+                oc[1].querySelector('input[name="isForeignKey"]').checked = true;
+                window.toggleForeignKeyUI(oc[1].querySelector('input[name="isForeignKey"]'));
+                oc[1].querySelector('select[name="refTable"]').value = 'customers';
+                oc[1].querySelector('input[name="refColumn"]').value = 'customer_id';
+
+                oc[2].querySelector('input[name="colName"]').value = 'order_date';
+                oc[2].querySelector('select[name="colType"]').value = 'DATE';
+                oc[3].querySelector('input[name="colName"]').value = 'total_amount';
+                oc[3].querySelector('select[name="colType"]').value = 'FLOAT';
+
+                const items = addTable('order_items');
+                window.addColumn(items); // order_item_id
+                window.addColumn(items); // order_id
+                window.addColumn(items); // product_id
+                window.addColumn(items); // quantity
+                window.addColumn(items); // subtotal
+                let ic = document.querySelectorAll(`#${items} .columns-container > div`);
+                ic[0].querySelector('input[name="colName"]').value = 'order_item_id';
+                ic[0].querySelector('select[name="colType"]').value = 'INTEGER';
+                ic[0].querySelector('input[name="colDesc"]').value = 'Primary key';
+                ic[0].querySelector('input[name="isPrimaryKey"]').checked = true;
+
+                ic[1].querySelector('input[name="colName"]').value = 'order_id';
+                ic[1].querySelector('select[name="colType"]').value = 'INTEGER';
+                ic[1].querySelector('input[name="isForeignKey"]').checked = true;
+                window.toggleForeignKeyUI(ic[1].querySelector('input[name="isForeignKey"]'));
+                ic[1].querySelector('select[name="refTable"]').value = 'orders';
+                ic[1].querySelector('input[name="refColumn"]').value = 'order_id';
+
+                ic[2].querySelector('input[name="colName"]').value = 'product_id';
+                ic[2].querySelector('select[name="colType"]').value = 'INTEGER';
+                ic[2].querySelector('input[name="isForeignKey"]').checked = true;
+                window.toggleForeignKeyUI(ic[2].querySelector('input[name="isForeignKey"]'));
+                ic[2].querySelector('select[name="refTable"]').value = 'products';
+                ic[2].querySelector('input[name="refColumn"]').value = 'product_id';
+
+                ic[3].querySelector('input[name="colName"]').value = 'quantity';
+                ic[3].querySelector('select[name="colType"]').value = 'INTEGER';
+                ic[4].querySelector('input[name="colName"]').value = 'subtotal';
+                ic[4].querySelector('select[name="colType"]').value = 'FLOAT';
+
+            } else if (selected === 'university') {
+                const st = addTable('students');
+                window.addColumn(st); // student_id
+                window.addColumn(st); // full_name
+                window.addColumn(st); // email
+                window.addColumn(st); // major
+                let sc = document.querySelectorAll(`#${st} .columns-container > div`);
+                sc[0].querySelector('input[name="colName"]').value = 'student_id';
+                sc[0].querySelector('select[name="colType"]').value = 'INTEGER';
+                sc[0].querySelector('input[name="colDesc"]').value = 'Primary key';
+                sc[0].querySelector('input[name="isPrimaryKey"]').checked = true;
+
+                sc[1].querySelector('input[name="colName"]').value = 'full_name';
+                sc[1].querySelector('select[name="colType"]').value = 'FULL_NAME';
+                sc[2].querySelector('input[name="colName"]').value = 'email';
+                sc[2].querySelector('select[name="colType"]').value = 'EMAIL';
+                sc[3].querySelector('input[name="colName"]').value = 'major';
+                sc[3].querySelector('select[name="colType"]').value = 'TEXT';
+
+                const cs = addTable('courses');
+                window.addColumn(cs); // course_id
+                window.addColumn(cs); // title
+                window.addColumn(cs); // credits
+                let cc = document.querySelectorAll(`#${cs} .columns-container > div`);
+                cc[0].querySelector('input[name="colName"]').value = 'course_id';
+                cc[0].querySelector('select[name="colType"]').value = 'INTEGER';
+                cc[0].querySelector('input[name="colDesc"]').value = 'Primary key';
+                cc[0].querySelector('input[name="isPrimaryKey"]').checked = true;
+
+                cc[1].querySelector('input[name="colName"]').value = 'title';
+                cc[1].querySelector('select[name="colType"]').value = 'TEXT';
+                cc[2].querySelector('input[name="colName"]').value = 'credits';
+                cc[2].querySelector('select[name="colType"]').value = 'INTEGER';
+
+                const en = addTable('enrollments');
+                window.addColumn(en); // enrollment_id
+                window.addColumn(en); // student_id
+                window.addColumn(en); // course_id
+                window.addColumn(en); // grade
+                let ec = document.querySelectorAll(`#${en} .columns-container > div`);
+                ec[0].querySelector('input[name="colName"]').value = 'enrollment_id';
+                ec[0].querySelector('select[name="colType"]').value = 'INTEGER';
+                ec[0].querySelector('input[name="colDesc"]').value = 'Primary key';
+                ec[0].querySelector('input[name="isPrimaryKey"]').checked = true;
+
+                ec[1].querySelector('input[name="colName"]').value = 'student_id';
+                ec[1].querySelector('select[name="colType"]').value = 'INTEGER';
+                ec[1].querySelector('input[name="isForeignKey"]').checked = true;
+                window.toggleForeignKeyUI(ec[1].querySelector('input[name="isForeignKey"]'));
+                ec[1].querySelector('select[name="refTable"]').value = 'students';
+                ec[1].querySelector('input[name="refColumn"]').value = 'student_id';
+
+                ec[2].querySelector('input[name="colName"]').value = 'course_id';
+                ec[2].querySelector('select[name="colType"]').value = 'INTEGER';
+                ec[2].querySelector('input[name="isForeignKey"]').checked = true;
+                window.toggleForeignKeyUI(ec[2].querySelector('input[name="isForeignKey"]'));
+                ec[2].querySelector('select[name="refTable"]').value = 'courses';
+                ec[2].querySelector('input[name="refColumn"]').value = 'course_id';
+
+                ec[3].querySelector('input[name="colName"]').value = 'grade';
+                ec[3].querySelector('select[name="colType"]').value = 'TEXT';
+            } else {
+                initializeDefaultSchema();
+            }
+        });
+
+
+        // --- Event Listeners ---
+    addTableBtn.addEventListener('click', () => addTable());
+    generateDataBtn.addEventListener('click', handleGenerateData);
+    schemaTemplateSelect.addEventListener('change', (e) => loadSchemaTemplate(e.target.value));
+    tablesContainer.addEventListener('input', (e) => {
+        if (e.target.classList.contains('tableNameInput')) {
+            updateAllForeignKeyOptions();
+        }
+    });
+
+    // --- Initial Setup ---
+    loadSchemaTemplate('default');
+
+
+    function sanitizeJsonString(rawJson) {
+  let cleaned = rawJson.replace(/,\s*([\]}])/g, "$1");
+  const start = cleaned.indexOf("{");
+  const end = cleaned.lastIndexOf("}");
+  if (start === -1 || end === -1 || end <= start) {
+    throw new Error("No valid JSON object found");
+  }
+  return cleaned.substring(start, end + 1);
+}
+
+async function startCustomDataGeneration() {
+  const sql = document.getElementById("customSqlInput").value.trim();
+  const key = document.getElementById("customApiKeyInput").value.trim();
+  const rows = parseInt(document.getElementById("customRowCountInput").value.trim()) || 5;
+  const outputDiv = document.getElementById("customOutputWrapper");
+  outputDiv.innerHTML = "";
+
+  if (!sql || !key) {
+    alert("Please fill in both SQL query and API key.");
+    return;
+  }
+
+  const promptText = `You are an AI that processes an SQL query of any type (SELECT, INSERT, UPDATE, DELETE) and generates synthetic table data accordingly.
+
+1. Detect the type of SQL query and the tables involved.
+2. For each table, infer the relevant columns and their likely types.
+3. For SELECT: generate exactly ${rows} synthetic rows per table with realistic and diverse values.
+4. For INSERT: generate exactly the rows the INSERT statement would add.
+5. For UPDATE: generate the affected rows before and after update with synthetic realistic values.
+6. For DELETE: generate the rows that would be deleted.
+7. Maintain consistency for foreign key relationships if multiple tables are involved.
+8. Use realistic values: names, products, emails, addresses, dates, numbers, etc.
+9. Format the output strictly as valid JSON with this structure:
+10.Each table should generate exactly the number of rows given as input
+
+{
+  "tables": [
+    {
+      "name": "TableName",
+      "columns": ["col1", "col2", "..."],
+      "rows": [
+        {"col1": "value1", "col2": "value2", "...": "..."},
+        ... rows ...
+      ]
+    },
+    ... other tables ...
+  ]
+}
+
+ONLY output the JSON content. Do NOT include commentary, explanations, or markdown formatting.
+
+Now generate the synthetic data for this query:
+${sql}`;
+
+  try {
+    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + key,
+        "HTTP-Referer": location.href,
+        "X-Title": "Custom Multi-table Synthetic Data",
+      },
+      body: JSON.stringify({
+        model: "mistralai/mistral-7b-instruct",
+        messages: [{ role: "user", content: promptText }],
+      }),
+    });
+
+    const jsonData = await res.json();
+    let rawContent = jsonData.choices?.[0]?.message?.content?.trim() || "{}";
+
+    try {
+      rawContent = sanitizeJsonString(rawContent);
+      const parsedData = JSON.parse(rawContent);
+
+      if (!parsedData.tables || !Array.isArray(parsedData.tables)) {
+        throw new Error("Missing or invalid 'tables' array.");
+      }
+
+      if (parsedData.tables.length === 0) {
+        outputDiv.innerHTML = "<p class='text-red-600 font-semibold'>No table data generated.</p>";
+        return;
+      }
+
+      parsedData.tables.forEach((table) => {
+        renderCustomTable(table, outputDiv);
+      });
+    } catch (parseError) {
+      console.error("JSON parsing error:", parseError);
+      console.log("Raw AI response:", rawContent);
+      alert("Received invalid JSON from the AI model. Try again or rephrase your query.");
+    }
+  } catch (fetchError) {
+    console.error("API fetch error:", fetchError);
+    alert("Failed to contact OpenRouter API.");
+  }
+}
+
+function renderCustomTable(tableObj, container) {
+  const wrapper = document.createElement("div");
+  wrapper.innerHTML = `<h2 class='text-xl font-semibold mb-2'>${tableObj.name}</h2>`;
+
+  const tableEl = document.createElement("table");
+  tableEl.className = "min-w-full border border-gray-300";
+
+  const theadEl = document.createElement("thead");
+  const headRow = document.createElement("tr");
+  tableObj.columns.forEach((colName) => {
+    const th = document.createElement("th");
+    th.className = "border px-4 py-2 bg-gray-200";
+    th.textContent = colName;
+    headRow.appendChild(th);
+  });
+  theadEl.appendChild(headRow);
+  tableEl.appendChild(theadEl);
+
+  const tbodyEl = document.createElement("tbody");
+  tableObj.rows.forEach((row) => {
+    const tr = document.createElement("tr");
+    tableObj.columns.forEach((colName) => {
+      const td = document.createElement("td");
+      td.className = "border px-4 py-2 text-sm";
+      td.textContent = row[colName];
+      tr.appendChild(td);
+    });
+    tbodyEl.appendChild(tr);
+  });
+  tableEl.appendChild(tbodyEl);
+
+  wrapper.appendChild(tableEl);
+  container.appendChild(wrapper);
+}
+
+</script></body>
+</html>
